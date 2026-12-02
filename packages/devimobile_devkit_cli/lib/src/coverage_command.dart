@@ -71,8 +71,18 @@ CoverageReport mergeCoverage(Workspace workspace, {double? minOverride}) {
         Glob(pattern, context: p.posix),
     ];
 
+    final List<FileCoverage> parsed;
+    try {
+      parsed = parseLcov(lcov.readAsStringSync());
+    } on FormatException catch (e) {
+      throw DevkitException(
+        'Malformed coverage file '
+        '${_posix(p.relative(lcov.path, from: workspace.root))}: ${e.message}',
+      );
+    }
+
     final included = <FileCoverage>[];
-    for (final file in parseLcov(lcov.readAsStringSync())) {
+    for (final file in parsed) {
       final absolute = p.normalize(
         p.isAbsolute(file.path)
             ? file.path
