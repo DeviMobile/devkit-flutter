@@ -1,4 +1,6 @@
 import 'package:devimobile_devkit_cli/src/errors.dart';
+import 'package:glob/glob.dart';
+import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 /// Coverage settings from the `devkit:` key of a `pubspec.yaml`.
@@ -46,7 +48,16 @@ final class CoverageConfig {
           '$source: devkit.coverage.exclude must be a list of glob strings',
         );
       }
-      exclude.addAll(rawExclude.cast<String>());
+      for (final pattern in rawExclude.cast<String>()) {
+        try {
+          Glob(pattern, context: p.posix);
+        } on FormatException {
+          throw DevkitException(
+            '$source: devkit.coverage.exclude has an invalid glob "$pattern"',
+          );
+        }
+        exclude.add(pattern);
+      }
     }
 
     final rawMin = map['min'];
