@@ -166,8 +166,15 @@ final class CoverageCommand extends Command<int> {
     output.parent.createSync(recursive: true);
     output.writeAsStringSync(formatLcov(report.files));
 
-    String percent(CoverageTotals totals) =>
-        totals.linesFound == 0 ? '-' : '${totals.percent.toStringAsFixed(1)}%';
+    // Rounded down to 0.1 pp so that a shown value never exceeds the real one.
+    String percent(CoverageTotals totals) {
+      if (totals.linesFound == 0) {
+        return '-';
+      }
+      final tenths = (totals.linesHit * 1000) ~/ totals.linesFound;
+      return '${tenths ~/ 10}.${tenths % 10}%';
+    }
+
     String threshold(double? value) =>
         value == null ? '-' : '${value.toStringAsFixed(1)}%';
 
