@@ -61,7 +61,8 @@ final class CoverageConfig {
     }
 
     final rawMin = map['min'];
-    if (rawMin != null && (rawMin is! num || rawMin < 0 || rawMin > 100)) {
+    if (rawMin != null &&
+        (rawMin is! num || rawMin.isNaN || rawMin < 0 || rawMin > 100)) {
       throw DevkitException(
         '$source: devkit.coverage.min must be a number from 0 to 100',
       );

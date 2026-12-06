@@ -155,7 +155,7 @@ final class CoverageCommand extends Command<int> {
     final args = argResults!;
     final rawMin = args['min'] as String?;
     final min = rawMin == null ? null : double.tryParse(rawMin);
-    if (rawMin != null && (min == null || min < 0 || min > 100)) {
+    if (rawMin != null && (min == null || min.isNaN || min < 0 || min > 100)) {
       usageException('--min must be a number from 0 to 100');
     }
 
