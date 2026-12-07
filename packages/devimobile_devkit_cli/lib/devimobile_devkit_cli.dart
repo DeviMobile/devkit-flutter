@@ -51,5 +51,13 @@ Future<int> runDevkit(
   } on DevkitException catch (e) {
     errors.writeln('devkit: ${e.message}');
     return 2;
+  } on FileSystemException catch (e) {
+    final path = e.path;
+    final osError = e.osError;
+    final line = StringBuffer('devkit: ${e.message}');
+    if (path != null && path.isNotEmpty) line.write(', path = $path');
+    if (osError != null) line.write(': ${osError.message}');
+    errors.writeln(line.toString().replaceAll(RegExp(r'[\r\n]+'), ' '));
+    return 2;
   }
 }
