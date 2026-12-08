@@ -112,7 +112,15 @@ Iterable<String> _memberDirectories(String root, Object? entries) sync* {
   }
   for (final entry in entries.cast<String>()) {
     if (entry.contains(RegExp(r'[*?\[{]'))) {
-      final matches = Glob(entry, context: p.posix).listSync(root: root);
+      final Glob glob;
+      try {
+        glob = Glob(entry, context: p.posix);
+      } on FormatException {
+        throw DevkitException(
+          'pubspec.yaml: workspace has an invalid glob "$entry"',
+        );
+      }
+      final matches = glob.listSync(root: root);
       final dirs = [
         for (final match in matches)
           if (match is Directory &&
