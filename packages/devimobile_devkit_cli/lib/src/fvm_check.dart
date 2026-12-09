@@ -65,7 +65,8 @@ Future<void> checkFvm(
       '.fvmrc pins Flutter $pinned, but there is no `flutter` on PATH.\n$hint',
     );
   }
-  if (actual != pinned) {
+  final pinnedVersion = pinned.split('@').first;
+  if (actual != pinnedVersion) {
     throw DevkitException(
       '.fvmrc pins Flutter $pinned, but `flutter` on PATH is $actual.\n$hint',
     );
