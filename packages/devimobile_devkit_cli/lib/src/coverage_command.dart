@@ -5,7 +5,6 @@ import 'package:devimobile_devkit_cli/src/errors.dart';
 import 'package:devimobile_devkit_cli/src/lcov.dart';
 import 'package:devimobile_devkit_cli/src/table.dart';
 import 'package:devimobile_devkit_cli/src/workspace.dart';
-import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 
 /// Coverage of one package after excludes.
@@ -48,10 +47,6 @@ final class CoverageReport {
 /// Merges `<package>/coverage/lcov.info` of every tested package, applying
 /// excludes and thresholds. [minOverride] replaces the root's `min`.
 CoverageReport mergeCoverage(Workspace workspace, {double? minOverride}) {
-  final rootExcludes = [
-    for (final pattern in workspace.coverage.exclude)
-      Glob(pattern, context: p.posix),
-  ];
   final globalMin = minOverride ?? workspace.coverage.min;
   final merged = <String, FileCoverage>{};
   final packages = <PackageCoverage>[];
@@ -66,11 +61,6 @@ CoverageReport mergeCoverage(Workspace workspace, {double? minOverride}) {
       missing.add(package.relativePath);
       continue;
     }
-    final packageExcludes = [
-      for (final pattern in package.coverage.exclude)
-        Glob(pattern, context: p.posix),
-    ];
-
     final List<FileCoverage> parsed;
     try {
       parsed = parseLcov(lcov.readAsStringSync());
@@ -88,12 +78,10 @@ CoverageReport mergeCoverage(Workspace workspace, {double? minOverride}) {
             ? file.path
             : p.join(package.directory, file.path),
       );
-      final fromRoot = _posix(p.relative(absolute, from: workspace.root));
-      final fromPackage = _posix(p.relative(absolute, from: package.directory));
-      if (rootExcludes.any((glob) => glob.matches(fromRoot)) ||
-          packageExcludes.any((glob) => glob.matches(fromPackage))) {
+      if (workspace.excludes(package, absolute)) {
         continue;
       }
+      final fromRoot = _posix(p.relative(absolute, from: workspace.root));
       final normalized = FileCoverage(fromRoot, {...file.hits});
       included.add(normalized);
       merged.putIfAbsent(fromRoot, () => FileCoverage(fromRoot)).merge(file);

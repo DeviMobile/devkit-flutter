@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
+import 'package:devimobile_devkit_cli/src/all_files.dart';
 import 'package:devimobile_devkit_cli/src/fvm_check.dart';
 import 'package:devimobile_devkit_cli/src/table.dart';
 import 'package:devimobile_devkit_cli/src/test_report.dart';
@@ -20,7 +21,9 @@ final class TestCommand extends Command<int> {
       ..addFlag(
         'coverage',
         negatable: false,
-        help: 'Write line coverage of each package to <package>/coverage/lcov.info.',
+        help:
+            'Write line coverage of each package to '
+            '<package>/coverage/lcov.info.',
       )
       ..addOption(
         'jobs',
@@ -89,7 +92,23 @@ final class TestCommand extends Command<int> {
       }
     }
 
-    await Future.wait([for (var i = 0; i < jobs; i++) worker()]);
+    final generated = <File>[];
+    try {
+      if (coverage) {
+        for (final package in testable) {
+          if (workspace.allFiles(package)) {
+            generated.add(writeAllFilesTest(workspace, package));
+          }
+        }
+      }
+      await Future.wait([for (var i = 0; i < jobs; i++) worker()]);
+    } finally {
+      for (final file in generated) {
+        if (file.existsSync()) {
+          file.deleteSync();
+        }
+      }
+    }
 
     final finished = results.whereType<_PackageResult>().toList();
     _printSummary(workspace, finished);
