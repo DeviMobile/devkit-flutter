@@ -69,6 +69,7 @@ devkit:
       - '**/*.g.dart'
       - '**/*.freezed.dart'
     min: 80             # line coverage in percent: total and every package
+    all_files: true     # count files that no test loads (see below)
 ```
 
 ```yaml
@@ -78,6 +79,7 @@ devkit:
     exclude:            # globs relative to this package, added to the root's
       - 'lib/l10n/**'
     min: 60             # replaces the root minimum for this package
+    all_files: false    # replaces the root all_files for this package
 ```
 
 Unknown keys are errors, so a typo cannot silently disable a threshold.
@@ -88,7 +90,22 @@ Unknown keys are errors, so a typo cannot silently disable a threshold.
 | `--min <percent>` | replaces the root `min` |
 
 Coverage is line coverage. Files that no test loads do not appear in the
-runners' lcov output, so they do not count against the total.
+runners' lcov output, so by default they do not count against the total.
+
+With `all_files: true`, `devkit test --coverage` writes
+`test/devkit_all_files_test.dart` into the package before the run and deletes
+it afterwards. That file has no tests; it imports every library under `lib/`
+except excluded files and parts, so their lines count as uncovered until a
+test runs them. Notes:
+
+- A library that cannot load in the test runner (for example one using
+  `dart:html` in a package tested with `dart test`) fails the run: exclude it.
+- When you pass test paths after `--`, only those run, so the generated file
+  does not count.
+- Packages without a `test/` directory are not tested, so their files still
+  do not count.
+- devkit refuses to overwrite a `test/devkit_all_files_test.dart` it did not
+  write.
 
 ## Exit codes
 

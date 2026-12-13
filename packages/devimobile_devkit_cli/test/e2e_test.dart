@@ -80,6 +80,48 @@ void main() {
     expect(output, matches(RegExp(r'total\s+.*90\.0%\s+BELOW MINIMUM')));
   });
 
+  test('test: all_files counts a library no test loads', () async {
+    writeFile(
+      root,
+      'packages/dart_ok/pubspec.yaml',
+      File(p.join(root, 'packages/dart_ok/pubspec.yaml'))
+          .readAsStringSync()
+          .replaceFirst('min: 40', 'min: 40\n    all_files: true'),
+    );
+    writeFile(root, 'packages/dart_ok/lib/untested.dart', 'int f() => 1;\n');
+
+    final out = StringBuffer();
+    await runDevkit(
+      ['test', '--coverage', '--no-fvm-check'],
+      workingDirectory: root,
+      out: out,
+    );
+    final output = out.toString();
+
+    final files = parseLcov(
+      File(p.join(root, 'packages/dart_ok/coverage/lcov.info'))
+          .readAsStringSync(),
+    );
+    final untested = files.singleWhere(
+      (file) => file.path.endsWith('lib/untested.dart'),
+      orElse: () => fail('lib/untested.dart not in lcov:\n$output'),
+    );
+    expect(untested.hits.values, everyElement(0));
+    expect(untested.hits, isNotEmpty);
+    // The generated test is gone and adds no tests to the summary.
+    expect(
+      File(p.join(root, 'packages/dart_ok/test/devkit_all_files_test.dart'))
+          .existsSync(),
+      isFalse,
+    );
+    expect(
+      output,
+      matches(
+        RegExp(r'dart_ok\s+packages/dart_ok\s+dart\s+2\s+0\s+1\s+\S+\s+ok'),
+      ),
+    );
+  });
+
   test('test: a mismatched .fvmrc stops with a readable error', () async {
     writeFile(root, '.fvmrc', '{"flutter": "1.0.0"}');
     addTearDown(() => File(p.join(root, '.fvmrc')).deleteSync());
