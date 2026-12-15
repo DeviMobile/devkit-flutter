@@ -29,7 +29,7 @@ final _checked = Expando<bool>();
 bool _isChecked(RuleContext context) {
   final root = context.package?.root;
   if (root == null) return true;
-  final name = _packageName(root.getFile('pubspec.yaml'));
+  final name = packageNameOf(root.getFile('pubspec.yaml'));
   if (name == null) return true;
   final unit = context.definingUnit;
   // Resolved results give a session for `package:` includes; parsed results
@@ -69,6 +69,46 @@ Set<String>? _lookUp(File file, AnalysisSession? session, Set<String> seen) {
     if (included == null) continue;
     if (_lookUp(included, session, seen) case final packages?) {
       return packages;
+    }
+  }
+  return null;
+}
+
+/// Looks up a value of the `analysis_options.yaml` that applies to [file]
+/// with [read], which gives the value of one options file or `null` when it
+/// has none. The files are searched in the order of [designSystemPackagesFor];
+/// `null` when no file gives a value.
+T? lookUpOptions<T>(
+  File file,
+  AnalysisSession? session,
+  T? Function(File options) read,
+) {
+  var folder = file.parent;
+  while (true) {
+    final options = folder.getFile(_optionsFileName);
+    if (options.exists) {
+      return _lookUpWith(options, session, {}, read);
+    }
+    if (folder.isRoot) return null;
+    folder = folder.parent;
+  }
+}
+
+T? _lookUpWith<T>(
+  File file,
+  AnalysisSession? session,
+  Set<String> seen,
+  T? Function(File options) read,
+) {
+  if (!seen.add(file.path)) return null;
+  final options = readOptionsFile(file);
+  if (options == null) return null;
+  if (read(file) case final value?) return value;
+  for (final include in options.includes.reversed) {
+    final included = _resolveInclude(file, include, session);
+    if (included == null) continue;
+    if (_lookUpWith(included, session, seen, read) case final value?) {
+      return value;
     }
   }
   return null;
@@ -156,7 +196,9 @@ OptionsFile parseOptionsFile(String yaml) {
 Set<String> parseDesignSystemPackages(String yaml) =>
     parseOptionsFile(yaml).packages ?? defaultDesignSystemPackages;
 
-String? _packageName(File pubspec) {
+/// The `name` of the package whose `pubspec.yaml` is [pubspec], or `null`
+/// when it is missing or has no name.
+String? packageNameOf(File pubspec) {
   try {
     if (!pubspec.exists) return null;
     final stamp = (pubspec.modificationStamp, pubspec.lengthSync);

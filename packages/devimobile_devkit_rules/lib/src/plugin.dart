@@ -2,6 +2,7 @@ import 'package:analysis_server_plugin/plugin.dart';
 import 'package:analysis_server_plugin/registry.dart';
 import 'package:devimobile_devkit_rules/src/fixes/use_zero_insets.dart';
 import 'package:devimobile_devkit_rules/src/rules/avoid_color_literals.dart';
+import 'package:devimobile_devkit_rules/src/rules/avoid_confined_imports.dart';
 import 'package:devimobile_devkit_rules/src/rules/avoid_edge_insets_literals.dart';
 import 'package:devimobile_devkit_rules/src/rules/avoid_material_colors.dart';
 import 'package:devimobile_devkit_rules/src/rules/avoid_sized_box_literals.dart';
@@ -24,6 +25,7 @@ class DevkitRulesPlugin extends Plugin {
       ..registerWarningRule(AvoidEdgeInsetsLiterals())
       ..registerWarningRule(AvoidSizedBoxLiterals())
       ..registerWarningRule(AvoidUiStringLiterals())
+      ..registerWarningRule(AvoidConfinedImports())
       ..registerFixForRule(AvoidEdgeInsetsLiterals.code, UseZeroInsets.new);
   }
 }
