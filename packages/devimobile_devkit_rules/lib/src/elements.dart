@@ -2,13 +2,22 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 
-/// Whether [element] is declared in the Flutter framework (`package:flutter`).
+/// Packages whose elements count as Flutter: the framework itself
+/// (`package:flutter`) and the design system's Material and Cupertino
+/// libraries (`package:material_ui`, `package:cupertino_ui`).
+const _flutterPackages = {'flutter', 'material_ui', 'cupertino_ui'};
+
+/// Whether [element] is declared in the Flutter framework (`package:flutter`)
+/// or in `package:material_ui` or `package:cupertino_ui`.
+///
+/// Only the first segment of the URI is compared exactly, so
+/// `package:material_ui_extras` does not match.
 bool isFromFlutter(Element? element) {
   final uri = element?.library?.uri;
   return uri != null &&
       uri.isScheme('package') &&
       uri.pathSegments.isNotEmpty &&
-      uri.pathSegments.first == 'flutter';
+      _flutterPackages.contains(uri.pathSegments.first);
 }
 
 /// Whether [element] is declared in `dart:ui`, where Flutter's `Color` lives.
