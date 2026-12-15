@@ -2,6 +2,22 @@
 ///
 /// Columns listed in [rightAligned] (by index) are padded on the left, which
 /// suits numbers.
+///
+/// Example:
+/// ```dart
+/// formatTable(
+///   ['Name', 'Qty'],
+///   [['apple', '3'], ['kiwi', '12']],
+///   rightAligned: {1},
+/// );
+/// ```
+/// returns:
+/// ```text
+/// Name   Qty
+/// -----  ---
+/// apple    3
+/// kiwi    12
+/// ```
 String formatTable(
   List<String> header,
   List<List<String>> rows, {

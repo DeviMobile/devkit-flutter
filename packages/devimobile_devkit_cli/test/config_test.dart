@@ -17,6 +17,7 @@ void main() {
     final config = parse('name: a\n');
     expect(config.exclude, isEmpty);
     expect(config.min, isNull);
+    expect(config.allFiles, isNull);
   });
 
   test('reads excludes and minimum', () {
@@ -25,9 +26,11 @@ devkit:
   coverage:
     exclude: ['**/*.g.dart', 'lib/l10n/**']
     min: 85
+    all_files: true
 ''');
     expect(config.exclude, ['**/*.g.dart', 'lib/l10n/**']);
     expect(config.min, 85.0);
+    expect(config.allFiles, isTrue);
   });
 
   test('rejects unknown keys so typos do not pass silently', () {
@@ -49,6 +52,10 @@ devkit:
     expect(
       () => parse('devkit:\n  coverage:\n    exclude: lib/**\n'),
       throwsDevkit('list of glob strings'),
+    );
+    expect(
+      () => parse('devkit:\n  coverage:\n    all_files: yes please\n'),
+      throwsDevkit('all_files must be true or false'),
     );
   });
 }

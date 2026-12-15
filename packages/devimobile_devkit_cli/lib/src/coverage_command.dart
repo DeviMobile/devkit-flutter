@@ -5,7 +5,6 @@ import 'package:devimobile_devkit_cli/src/errors.dart';
 import 'package:devimobile_devkit_cli/src/lcov.dart';
 import 'package:devimobile_devkit_cli/src/table.dart';
 import 'package:devimobile_devkit_cli/src/workspace.dart';
-import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 
 /// Coverage of one package after excludes.
@@ -48,10 +47,6 @@ final class CoverageReport {
 /// Merges `<package>/coverage/lcov.info` of every tested package, applying
 /// excludes and thresholds. [minOverride] replaces the root's `min`.
 CoverageReport mergeCoverage(Workspace workspace, {double? minOverride}) {
-  final rootExcludes = [
-    for (final pattern in workspace.coverage.exclude)
-      Glob(pattern, context: p.posix),
-  ];
   final globalMin = minOverride ?? workspace.coverage.min;
   final merged = <String, FileCoverage>{};
   final packages = <PackageCoverage>[];
@@ -66,24 +61,27 @@ CoverageReport mergeCoverage(Workspace workspace, {double? minOverride}) {
       missing.add(package.relativePath);
       continue;
     }
-    final packageExcludes = [
-      for (final pattern in package.coverage.exclude)
-        Glob(pattern, context: p.posix),
-    ];
+    final List<FileCoverage> parsed;
+    try {
+      parsed = parseLcov(lcov.readAsStringSync());
+    } on FormatException catch (e) {
+      throw DevkitException(
+        'Malformed coverage file '
+        '${_posix(p.relative(lcov.path, from: workspace.root))}: ${e.message}',
+      );
+    }
 
     final included = <FileCoverage>[];
-    for (final file in parseLcov(lcov.readAsStringSync())) {
+    for (final file in parsed) {
       final absolute = p.normalize(
         p.isAbsolute(file.path)
             ? file.path
             : p.join(package.directory, file.path),
       );
-      final fromRoot = _posix(p.relative(absolute, from: workspace.root));
-      final fromPackage = _posix(p.relative(absolute, from: package.directory));
-      if (rootExcludes.any((glob) => glob.matches(fromRoot)) ||
-          packageExcludes.any((glob) => glob.matches(fromPackage))) {
+      if (workspace.excludes(package, absolute)) {
         continue;
       }
+      final fromRoot = _posix(p.relative(absolute, from: workspace.root));
       final normalized = FileCoverage(fromRoot, {...file.hits});
       included.add(normalized);
       merged.putIfAbsent(fromRoot, () => FileCoverage(fromRoot)).merge(file);
@@ -145,7 +143,7 @@ final class CoverageCommand extends Command<int> {
     final args = argResults!;
     final rawMin = args['min'] as String?;
     final min = rawMin == null ? null : double.tryParse(rawMin);
-    if (rawMin != null && (min == null || min < 0 || min > 100)) {
+    if (rawMin != null && (min == null || min.isNaN || min < 0 || min > 100)) {
       usageException('--min must be a number from 0 to 100');
     }
 
@@ -156,8 +154,15 @@ final class CoverageCommand extends Command<int> {
     output.parent.createSync(recursive: true);
     output.writeAsStringSync(formatLcov(report.files));
 
-    String percent(CoverageTotals totals) =>
-        totals.linesFound == 0 ? '-' : '${totals.percent.toStringAsFixed(1)}%';
+    // Rounded down to 0.1 pp so that a shown value never exceeds the real one.
+    String percent(CoverageTotals totals) {
+      if (totals.linesFound == 0) {
+        return '-';
+      }
+      final tenths = (totals.linesHit * 1000) ~/ totals.linesFound;
+      return '${tenths ~/ 10}.${tenths % 10}%';
+    }
+
     String threshold(double? value) =>
         value == null ? '-' : '${value.toStringAsFixed(1)}%';
 

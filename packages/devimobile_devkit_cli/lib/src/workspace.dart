@@ -102,6 +102,25 @@ final class Workspace {
 
   /// Root-level coverage settings.
   final CoverageConfig coverage;
+
+  /// Whether coverage leaves out the file at absolute [path] of [package]:
+  /// root globs match the path relative to the root, the package's globs the
+  /// path relative to the package.
+  bool excludes(Package package, String path) {
+    final fromRoot = _posix(p.relative(path, from: root));
+    final fromPackage = _posix(p.relative(path, from: package.directory));
+    return coverage.exclude.any(
+          (pattern) => Glob(pattern, context: p.posix).matches(fromRoot),
+        ) ||
+        package.coverage.exclude.any(
+          (pattern) => Glob(pattern, context: p.posix).matches(fromPackage),
+        );
+  }
+
+  /// Whether `devkit test --coverage` counts files of [package] that no test
+  /// loads: the package's `all_files`, else the root's, else `false`.
+  bool allFiles(Package package) =>
+      package.coverage.allFiles ?? coverage.allFiles ?? false;
 }
 
 Iterable<String> _memberDirectories(String root, Object? entries) sync* {
@@ -112,7 +131,15 @@ Iterable<String> _memberDirectories(String root, Object? entries) sync* {
   }
   for (final entry in entries.cast<String>()) {
     if (entry.contains(RegExp(r'[*?\[{]'))) {
-      final matches = Glob(entry, context: p.posix).listSync(root: root);
+      final Glob glob;
+      try {
+        glob = Glob(entry, context: p.posix);
+      } on FormatException {
+        throw DevkitException(
+          'pubspec.yaml: workspace has an invalid glob "$entry"',
+        );
+      }
+      final matches = glob.listSync(root: root);
       final dirs = [
         for (final match in matches)
           if (match is Directory &&
@@ -180,3 +207,5 @@ YamlMap _readPubspec(String dir) {
   }
   return content;
 }
+
+String _posix(String path) => path.replaceAll(r'\', '/');
