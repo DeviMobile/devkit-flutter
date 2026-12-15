@@ -21,6 +21,7 @@ void main() {
       'avoid_edge_insets_literals',
       'avoid_sized_box_literals',
       'avoid_ui_string_literals',
+      'avoid_confined_imports',
     ]);
     for (final rule in registry.warningRules) {
       final codes = rule.diagnosticCodes;
