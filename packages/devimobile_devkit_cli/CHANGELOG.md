@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/DeviMobile/devkit-flutter/compare/devimobile_devkit_cli-v0.1.2...devimobile_devkit_cli-v0.2.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **rules:** check Material and Cupertino APIs from the material_ui and cupertino_ui packages ([#35](https://github.com/DeviMobile/devkit-flutter/issues/35))
+
+### Features
+
+* **rules:** add avoid_confined_imports rule ([#36](https://github.com/DeviMobile/devkit-flutter/issues/36)) ([3212923](https://github.com/DeviMobile/devkit-flutter/commit/32129235982b542826606a109199da699d0ebc39))
+* **rules:** check Material and Cupertino APIs from the material_ui and cupertino_ui packages ([#35](https://github.com/DeviMobile/devkit-flutter/issues/35)) ([3212923](https://github.com/DeviMobile/devkit-flutter/commit/32129235982b542826606a109199da699d0ebc39))
+
 ## [0.1.2](https://github.com/DeviMobile/devkit-flutter/compare/devimobile_devkit_cli-v0.1.1...devimobile_devkit_cli-v0.1.2) (2026-12-15)
 
 
