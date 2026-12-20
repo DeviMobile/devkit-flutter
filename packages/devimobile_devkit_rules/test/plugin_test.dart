@@ -23,6 +23,7 @@ void main() {
       'avoid_ui_string_literals',
       'avoid_confined_imports',
       'avoid_layer_imports',
+      'prefer_design_system_widgets',
     ]);
     for (final rule in registry.warningRules) {
       final codes = rule.diagnosticCodes;

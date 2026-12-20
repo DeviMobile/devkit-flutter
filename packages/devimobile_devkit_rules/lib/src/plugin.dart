@@ -8,6 +8,7 @@ import 'package:devimobile_devkit_rules/src/rules/avoid_layer_imports.dart';
 import 'package:devimobile_devkit_rules/src/rules/avoid_material_colors.dart';
 import 'package:devimobile_devkit_rules/src/rules/avoid_sized_box_literals.dart';
 import 'package:devimobile_devkit_rules/src/rules/avoid_ui_string_literals.dart';
+import 'package:devimobile_devkit_rules/src/rules/prefer_design_system_widgets.dart';
 
 /// Registers the rules and fixes of `devimobile_devkit_rules`.
 ///
@@ -28,6 +29,7 @@ class DevkitRulesPlugin extends Plugin {
       ..registerWarningRule(AvoidUiStringLiterals())
       ..registerWarningRule(AvoidConfinedImports())
       ..registerWarningRule(AvoidLayerImports())
+      ..registerWarningRule(PreferDesignSystemWidgets())
       ..registerFixForRule(AvoidEdgeInsetsLiterals.code, UseZeroInsets.new);
   }
 }
